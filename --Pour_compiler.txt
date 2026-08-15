@@ -1,0 +1,27 @@
+Cette dernière version du programme de loto va chercher les derniers numéros sortis sur le site de la Française des Jeux et te les indique au moment de la saisie de numéros sortis. Ces numéros sont aussi sauvegardés dans le fichier extract.csv.
+Quant à la méthode de calcul de la meilleure probabilité, il faudra encore l'affiner.
+Tu peux jeter un oeil entre les lignes 1900 et 2000.
+
+Compiler avec : 
+
+g++ -Wall -I/usr/include/x86_64-linux-gnu -L/usr/lib/x86_64-linux-gnu -Wl,--no-as-needed -lcurl -std=c++20 cadre.cpp alert.cpp main.cpp lotodefinit.cpp -o lotodef
+
+Si tu compiles sous Debian13, les paramètres : 
+
+-I/usr/include/x86_64-linux-gnu -L/usr/lib/x86_64-linux-gnu -Wl,--no-as-needed -lcurl
+
+sont importants ; ils servent à l'importation la la lib lcurl mal située dans l'arborescence de la distribution. Le Chat m'a un peu aidé dans la solution de ce dysfonctionnement.
+
+
+Si tu compiles sous Mac, le ligne de commande est plus simple, vu qu'il n'y a pas de soucis avec les répertoires des librairies. 
+
+Voici donc la ligne de compilation pour Mac :
+
+g++ -Wall -Wl, -lcurl -std=c++20 cadre.cpp alert.cpp main.cpp lotofdj.cpp -o lotodef
+
+A noter que le soft se compile et fonctionne bien sous les deux OS à condition d'utiliser g++ (reconnu par clang de Mac.
+
+
+
+
+
