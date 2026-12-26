@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>LotoProba</title>
+<meta name="claude:search" content="Application pour choisir ses grilles du Loto français. On coche 5 numéros et un numéro Chance sur un bulletin, ou on laisse la page compléter, puis on enregistre ses grilles et on voit leurs résultats. Statistiques des tirages depuis 2019. Bulletin blanc sur fond bleu, numéro Chance rouge. Générateur de grilles, lottery number picker.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1530);--ink:light-dark(#10183a,#eef1ff);--doux:light-dark(#525a7a,#aab3d6);--trait:light-dark(#d5d9ea,#33406e);--champ:light-dark(#1b3fae,#14266b);--papier:light-dark(#fff,#0d1530);--bleu:light-dark(#1b3fae,#9db6ff);--surbleu:light-dark(#fff,#0d1530);--rouge:light-dark(#d3202f,#ff7f88);--barre:light-dark(#1b3fae,#7f9dff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.band>*{max-width:1120px;margin-inline:auto}
+.champ{background:var(--champ);color:#fff}
+h1{font-size:clamp(2rem,5vw,3rem);line-height:1.05;margin-block:0 10px;font-weight:700}
+h2{font-size:1.5rem;line-height:1.15;margin-block:0 14px}h3{font-size:1rem;margin:0 0 8px}
+p{margin-block:0 12px}.doux{color:var(--doux)}
+.jeu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:26px}
+.papier{background:var(--papier);color:var(--ink);border-radius:14px;padding:clamp(14px,2.5vw,24px)}
+@media(max-width:680px){.jeu{grid-template-columns:minmax(0,1fr)}}
+button,select{font:inherit;font-weight:500;color:inherit;background:none;border:1px solid var(--trait);border-radius:9px;min-height:44px;padding:0 14px;cursor:pointer}
+select{background:var(--papier)}
+button:hover{border-color:var(--bleu)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--bleu);outline-offset:2px}
+.fort,[aria-pressed=true]{background:var(--bleu);border-color:var(--bleu);color:var(--surbleu)}
+.cases{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:16px}
+.cases button{padding:0;font-variant-numeric:tabular-nums}
+#chances{grid-template-columns:repeat(5,minmax(0,1fr))}
+#chances button{border-color:var(--rouge);border-radius:22px}#chances [aria-pressed=true]{background:var(--rouge);color:var(--surbleu)}
+.rang{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.boules{display:inline-flex;gap:4px}
+.b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:2px solid var(--bleu);font-weight:700;font-size:.95rem;font-variant-numeric:tabular-nums}
+.b.c{border-color:var(--rouge)}.b.ok{background:var(--bleu);color:var(--surbleu)}.b.c.ok{background:var(--rouge)}
+.champ .dernier .b{border-color:#fff}.champ .dernier .b.c{background:#d3202f;border-color:#d3202f}
+ul{list-style:none;margin:0;padding:0}li{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--trait)}
+fieldset{border:0;margin:0 0 14px;padding:0}legend{font-weight:700;padding:0;margin-bottom:4px}
+.m{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:8px 0;cursor:pointer}.m input{width:20px;height:20px;margin:2px 0;accent-color:var(--bleu)}
+small{display:block;font-size:.9rem;color:var(--doux)}
+#avis{min-height:1.5em;margin:14px 0 0}.err{color:var(--rouge)}.gagne{font-weight:700;color:var(--rouge)}
+.scroll{overflow-x:auto}.graphe{display:grid;grid-template-columns:repeat(49,minmax(23px,1fr));gap:3px;height:230px;margin-top:18px;font-variant-numeric:tabular-nums;font-size:13px;text-align:center}
+.graphe div{display:grid;grid-template-rows:minmax(0,1fr) 22px;align-items:end}.graphe span{display:flex;flex-direction:column;justify-content:end;height:100%}
+.graphe i{display:block;background:var(--barre);border-radius:3px 3px 0 0}.graphe b{border-top:1px solid var(--trait)}
+.comp{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 52px;gap:8px 12px;align-items:center;max-width:720px;margin:0;font-variant-numeric:tabular-nums}
+.comp i{display:block;height:20px;background:var(--barre);border-radius:0 3px 3px 0}.comp .h i{background:var(--rouge)}
+.lignes{border-top:1px solid var(--trait)}
+</style>
+</head>
+<body>
+<div class="band champ">
+  <h1 id="titre">Tirage du Loto</h1>
+  <div id="dernier" class="rang dernier">Chargement des tirages…</div>
+  <div class="jeu">
+    <div class="papier">
+      <h3>Vos 5 numéros</h3>
+      <div id="cases" class="cases" role="group" aria-label="Numéros de 1 à 49"></div>
+      <h3>Numéro Chance</h3>
+      <div id="chances" class="cases" role="group" aria-label="Numéro Chance de 1 à 10"></div>
+      <div class="rang"><button id="garder" class="fort" disabled>Enregistrer la grille</button><button id="vider">Effacer</button></div>
+      <p id="avis" role="status">Cochez tout, ou quelques numéros seulement et faites compléter.</p>
+    </div>
+    <div class="papier">
+      <fieldset><legend>Faire compléter ma grille</legend>
+        <label class="m"><input id="m1" type="radio" name="m" value="discrete" checked><span>Peu jouée<small>Évite les dates et les motifs courants. Vos chances ne changent pas, mais vous partagez avec moins de gagnants.</small></span></label>
+        <label class="m"><input id="m2" type="radio" name="m" value="notation"><span>Notation<small>Votre barème, corrigé : sorties, forme, écarts.</small></span></label>
+        <label class="m"><input id="m3" type="radio" name="m" value="hasard"><span>Hasard pur</span></label>
+      </fieldset>
+      <div class="rang"><label for="combien">Grilles</label><select id="combien"><option>1<option>2<option selected>3<option>5<option>10</select><button id="proposer" class="fort" disabled>Proposer</button></div>
+      <ul id="propositions" style="margin-top:14px"></ul>
+    </div>
+  </div>
+</div>
+<div class="band">
+  <h2>Mes grilles</h2>
+  <p id="stockage" class="doux">Chargement de vos grilles…</p>
+  <ul id="grilles"></ul>
+</div>
+<div class="band lignes">
+  <h2 id="tstats">Les 49 numéros</h2>
+  <div class="rang" id="mesures" role="group" aria-label="Mesure affichée"></div>
+  <p id="expli" class="doux" style="margin-top:12px"></p>
+  <div class="scroll" tabindex="0" role="region" aria-labelledby="tstats"><div class="graphe" id="graphe"></div></div>
+</div>
+<div class="band lignes">
+  <h2>Aucune méthode ne bat nettement le hasard</h2>
+  <p id="bilan" class="doux"></p>
+  <div class="comp" id="comp"></div>
+</div>
+<div class="band champ">
+  <p>Une grille a 1 chance sur 19 068 840 d'avoir le gros lot, quels que soient ses numéros. Cette page ne joue pas à votre place : validez vos grilles à la FDJ.</p>
+  <p style="margin-bottom:0">Jeu interdit aux mineurs. Aide : Joueurs Info Service, 09 74 75 13 13.</p>
+</div>
+<script src="moteur.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const jour = d => new Date(d + "T12:00").toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
+const nb = (x, d) => x.toLocaleString("fr-FR", {minimumFractionDigits:d, maximumFractionDigits:d});
+let tirages = [], stats, choix = new Set(), chance = null, props = [], grilles = [], mesure = "sorties", depot;
+
+function el(tag, p = {}, ...enfants) { const e = Object.assign(document.createElement(tag), p); e.append(...enfants); return e; }
+function boules(g, r) {
+  return el("span", {className:"boules"}, ...g.boules.map(n => el("span", {className:"b" + (r && r.bons.includes(n) ? " ok" : ""), textContent:n})),
+    el("span", {className:"b c" + (r && r.chance ? " ok" : ""), textContent:g.chance, title:"Numéro Chance"}));
+}
+function avis(t, err) { $("avis").textContent = t; $("avis").className = err ? "err" : ""; }
+
+// ---- bulletin
+function dessinerGrille() {
+  for (const b of $("cases").children) b.setAttribute("aria-pressed", choix.has(+b.textContent));
+  for (const b of $("chances").children) b.setAttribute("aria-pressed", chance === +b.textContent);
+  $("garder").disabled = choix.size !== 5 || !chance;
+  $("proposer").textContent = choix.size || chance ? "Compléter" : "Proposer";
+}
+for (let n = 1; n <= 49; n++) $("cases").append(el("button", {textContent:n, onclick() {
+  if (!choix.delete(n)) { if (choix.size === 5) return avis("Déjà 5 numéros : retirez-en un d'abord.", true); choix.add(n); }
+  avis(""); dessinerGrille(); }}));
+for (let n = 1; n <= 10; n++) $("chances").append(el("button", {textContent:n, onclick() { chance = chance === n ? null : n; dessinerGrille(); }}));
+
+function dessinerProps() {
+  $("propositions").replaceChildren(...props.map(g => el("li", {}, boules(g), el("span", {className:"rang"},
+    el("button", {textContent:"Modifier", onclick() { choix = new Set(g.boules); chance = g.chance; avis("Grille reportée sur le bulletin."); dessinerGrille(); }}),
+    el("button", {textContent:"Enregistrer", onclick() { garder(g, this); }})))));
+}
+
+// ---- grilles enregistrées : base de l'artefact, sinon ce navigateur
+const LOCAL = "lotoproba-grilles";
+function depotLocal() {
+  let l = []; try { l = JSON.parse(localStorage.getItem(LOCAL)) || []; } catch {}
+  const ecrire = () => { localStorage.setItem(LOCAL, JSON.stringify(l)); grilles = l; dessinerGrilles(); };
+  grilles = l;
+  return {texte:"Enregistrées dans ce navigateur seulement.",
+    async mettre(id, g) { l = [...l.filter(x => x.id !== id), {id, ...g}]; ecrire(); }, async oter(id) { l = l.filter(x => x.id !== id); ecrire(); }};
+}
+async function ouvrirDepot() {
+  if (!window.claude?.use) return depotLocal();
+  const delai = new Promise(r => setTimeout(r, 12000, null));
+  const base = await Promise.race([delai, (async () => {
+    const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+    const id = db && user && await user.id();
+    return id ? db.collection("data/users/" + id) : null;
+  })().catch(() => null)]);
+  if (!base) return depotLocal();
+  await new Promise(pret => {
+    setTimeout(pret, 10000);
+    base.onSnapshot(s => { grilles = s.docs.map(d => ({id:d.id, ...d.data()})); pret(); dessinerGrilles(); },
+      () => { pret(); $("stockage").textContent = "Vos grilles n'ont pas pu être chargées. Rechargez la page."; });
+  });
+  return {texte:"Enregistrées dans votre compte. Vous seul les voyez.", mettre:(id, g) => base.doc(id).set(g), oter:id => base.doc(id).delete()};
+}
+async function garder(g, bouton) {
+  bouton.disabled = true;
+  try {
+    const d = await depot, date = Loto.prochain();
+    // L'identifiant décrit la grille : l'enregistrer deux fois ne crée pas de doublon.
+    const id = [date, ...g.boules, "c" + g.chance].join("-");
+    if (grilles.some(x => x.id === id)) avis("Cette grille est déjà enregistrée pour ce tirage.", true);
+    else { await d.mettre(id, {date, boules:g.boules, chance:g.chance}); avis(`Grille enregistrée pour le ${jour(date)}.`); }
+  } catch { avis("La grille n'a pas pu être enregistrée. Réessayez.", true); }
+  bouton.disabled = false; dessinerGrille();
+}
+function dessinerGrilles() {
+  const par = new Map(tirages.map(t => [t.date, t])), prochain = Loto.prochain();
+  $("grilles").replaceChildren(...(grilles.length ? [...grilles].sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id)).map(g => {
+    const t = par.get(g.date), r = t && {bons:g.boules.filter(n => t.boules.includes(n)), chance:g.chance === t.chance};
+    const k = r?.bons.length, gagne = r && (k >= 2 || r.chance);
+    const texte = !r ? (g.date >= prochain ? "En attente du tirage" : "Résultat pas encore reçu")
+      : `${k} bon${k > 1 ? "s" : ""} numéro${k > 1 ? "s" : ""}${r.chance ? " + Chance" : ""}${gagne ? " : gagnant, montant à voir à la FDJ" : ""}`;
+    return el("li", {}, el("span", {textContent:jour(g.date)}), boules(g, r), el("span", {className:gagne ? "gagne" : "doux", textContent:texte}),
+      el("button", {textContent:"Supprimer", async onclick() { try { await (await depot).oter(g.id); } catch { avis("Suppression impossible. Réessayez.", true); } }}));
+  }) : [el("li", {className:"doux", textContent:"Aucune grille. Celles que vous enregistrez apparaissent ici, puis leur résultat."})]));
+}
+
+// ---- statistiques
+const mesures = {
+  sorties:["Sorties", n => stats.sorties[n], () => `Nombre de sorties en ${tirages.length} tirages. Moyenne : ${nb(stats.total / 49, 0)}.`],
+  ecart:["Écart actuel", n => stats.ecart[n], () => "Tirages passés depuis la dernière sortie du numéro."],
+  max:["Écart maximal", n => stats.max[n], () => "Plus longue absence, en nombre de tirages."],
+  forme:["Forme", n => stats.forme(n), () => "Sorties lors des 10 derniers tirages."],
+  note:["Note", n => stats.note(n), () => "Votre barème : il combine sorties, forme et écarts."]};
+function dessinerStats() {
+  const [, val, expli] = mesures[mesure], v = Array.from({length:49}, (_, i) => val(i + 1)), haut = Math.max(...v);
+  for (const b of $("mesures").children) b.setAttribute("aria-pressed", b.dataset.m === mesure);
+  $("expli").textContent = expli() + " Ces chiffres décrivent le passé, pas le prochain tirage.";
+  $("graphe").replaceChildren(...v.map((x, i) => { const barre = el("i"); barre.style.height = Math.max(0, x / haut * 82) + "%";
+    return el("div", {}, el("span", {}, mesure === "note" ? nb(x, 1) : String(x), barre), el("b", {textContent:i + 1})); }));
+}
+for (const [m, [nom]] of Object.entries(mesures)) { const b = el("button", {textContent:nom, onclick() { mesure = m; dessinerStats(); }}); b.dataset.m = m; $("mesures").append(b); }
+function dessinerBilan() {
+  const b = Loto.bilan(tirages), l = [...b.methodes, {nom:"Hasard", moyenne:b.hasard, h:1}];
+  $("bilan").textContent = `Bons numéros par grille, en rejouant ${b.joues} tirages passés. Un écart de ${nb(b.marge, 3)} autour du hasard est normal.`;
+  $("comp").replaceChildren(...l.flatMap(m => { const i = el("i"); i.style.width = m.moyenne / .6 * 100 + "%";
+    return [el("span", {textContent:m.nom}), el("span", {className:m.h ? "h" : ""}, i), el("b", {textContent:nb(m.moyenne, 3)})]; }));
+}
+function dessinerTete() {
+  $("titre").textContent = "Tirage du " + jour(Loto.prochain());
+  const d = tirages[0], attendu = Loto.attendu();
+  $("dernier").replaceChildren(el("span", {textContent:`Dernier tirage chargé, ${jour(d.date)} :`}), boules(d),
+    ...(d.date < attendu ? [el("span", {textContent:`Le tirage du ${jour(attendu)} n'est pas encore chargé ici.`})] : []));
+}
+
+$("vider").onclick = () => { choix.clear(); chance = null; avis(""); dessinerGrille(); };
+$("garder").onclick = e => garder({boules:[...choix].sort((a, b) => a - b), chance}, e.currentTarget);
+$("proposer").onclick = () => {
+  props = Loto.proposer(tirages, document.querySelector("[name=m]:checked").value, +$("combien").value, [...choix], chance);
+  dessinerProps();
+};
+
+async function demarrer(s = {}) {
+  if (s.choix) {
+    choix = new Set(s.choix); chance = s.chance; props = s.props; mesure = s.mesure;
+    document.querySelector(`[name=m][value=${s.methode}]`).checked = true; $("combien").value = s.combien;
+  }
+  dessinerGrille(); dessinerProps();
+  depot = ouvrirDepot();
+  depot.then(d => { $("stockage").textContent = d.texte; dessinerGrilles(); });
+  try {
+    const r = await fetch("tirages.csv"); if (!r.ok) throw 0;
+    tirages = Loto.lireCsv(await r.text());
+  } catch { $("dernier").textContent = "Les tirages n'ont pas pu être chargés. Rechargez la page."; return; }
+  stats = Loto.compter(tirages).boules;
+  $("proposer").disabled = false;
+  dessinerTete(); dessinerStats(); dessinerBilan(); dessinerGrilles();
+  setInterval(() => { dessinerTete(); dessinerGrilles(); }, 300000);
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({choix:[...choix], chance, props, mesure, methode:document.querySelector("[name=m]:checked").value, combien:$("combien").value}));
+if (hot?.ready) hot.ready(demarrer); else demarrer(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
