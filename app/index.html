@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LotoProba</title>
+<style>
+:root{--fond:#f4f6f8;--carte:#fff;--texte:#17212b;--doux:#5a6875;--trait:#d8dfe6;--bleu:#1d4f91;--bleu-clair:#e3ecf7;--rouge:#c22f3a;--vert:#1e7a4c;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--fond:#12181f;--carte:#1b232c;--texte:#e8edf2;--doux:#9dabb8;--trait:#33404c;--bleu:#7fb0ee;--bleu-clair:#24364b;--rouge:#f08088;--vert:#6bcb99;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:24px 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;margin-bottom:20px}
+h1{font-size:1.7rem;line-height:1.2;margin:0}h2{font-size:1.1rem;margin:0 0 12px}
+p{margin:0 0 12px}.doux{color:var(--doux);font-size:.9rem}
+section{background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:18px;min-width:0}
+.deux{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:16px;margin-bottom:16px}
+@media(max-width:800px){.deux{grid-template-columns:minmax(0,1fr)}}
+button,select{font:inherit;color:inherit;background:var(--carte);border:1px solid var(--trait);border-radius:7px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--bleu)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--bleu);outline-offset:2px}
+button.fort{background:var(--bleu);border-color:var(--bleu);color:var(--carte);font-weight:600}
+.cases{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:16px}
+.cases.chance{grid-template-columns:repeat(10,1fr);gap:4px}
+.cases button{padding:0;height:42px;font-variant-numeric:tabular-nums;font-weight:600}
+.cases button[aria-pressed=true]{background:var(--bleu);border-color:var(--bleu);color:var(--carte)}
+.chance button[aria-pressed=true]{background:var(--rouge);border-color:var(--rouge)}
+.rang{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.boules{display:inline-flex;gap:5px;vertical-align:middle}
+.b{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--bleu-clair);font-weight:600;font-size:.88rem;font-variant-numeric:tabular-nums}
+.b.c{background:none;border:2px solid var(--rouge)}.b.ok{background:var(--vert);border-color:var(--vert);color:var(--carte)}
+ul{list-style:none;margin:0;padding:0}li{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--trait)}
+label{display:block}fieldset{border:0;margin:0 0 14px;padding:0}legend{font-weight:600;padding:0;margin-bottom:6px}
+fieldset label{display:grid;grid-template-columns:20px 1fr;gap:8px;padding:5px 0;cursor:pointer}
+fieldset input{margin-top:6px}fieldset small{display:block;color:var(--doux);font-size:.88rem}
+#avis{min-height:1.5em;margin:0 0 12px}.err{color:var(--rouge)}.gagne{color:var(--vert);font-weight:600}
+.defile{overflow:auto;max-height:420px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.92rem}
+th,td{text-align:right;padding:5px 10px;border-bottom:1px solid var(--trait);white-space:nowrap}
+th{position:sticky;top:0;background:var(--carte)}th button{border:0;padding:0;background:none;font-weight:600}
+td:first-child,th:first-child{text-align:left}#bilan{margin-bottom:12px}
+footer{margin-top:20px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1 id="titre">LotoProba</h1><div id="dernier" class="doux"></div></div>
+  <button id="maj">Mettre à jour les tirages</button>
+</header>
+<p id="avis" role="status">Recherche des derniers tirages…</p>
+
+<div class="deux">
+  <section>
+    <h2>Ma grille</h2>
+    <p class="doux">Choisissez vos numéros, ou seulement quelques-uns : l'application complète le reste.</p>
+    <div id="cases" class="cases" role="group" aria-label="Numéros de 1 à 49"></div>
+    <h2>Numéro Chance</h2>
+    <div id="chances" class="cases chance" role="group" aria-label="Numéro Chance de 1 à 10"></div>
+    <div class="rang"><button id="garder" class="fort" disabled>Enregistrer cette grille</button><button id="vider">Effacer</button></div>
+  </section>
+  <section>
+    <h2>Me proposer des grilles</h2>
+    <fieldset><legend>Méthode</legend>
+      <label><input type="radio" name="m" value="discrete" checked><span>Peu jouée<small>Au hasard, en évitant les dates et les motifs que beaucoup de gens jouent. Vos chances ne changent pas, mais vous partagez avec moins de gagnants.</small></span></label>
+      <label><input type="radio" name="m" value="notation"><span>Notation<small>Votre barème d'origine, corrigé : sorties, forme, écarts.</small></span></label>
+      <label><input type="radio" name="m" value="hasard"><span>Hasard pur</span></label>
+    </fieldset>
+    <div class="rang"><label>Nombre de grilles <select id="combien"><option>1<option>2<option selected>3<option>5<option>10</select></label>
+    <button id="proposer" class="fort">Proposer</button></div>
+    <ul id="propositions" style="margin-top:14px"></ul>
+  </section>
+</div>
+
+<section style="margin-bottom:16px"><h2>Mes grilles enregistrées</h2><ul id="grilles"></ul></section>
+
+<section>
+  <h2>Statistiques des tirages</h2>
+  <div id="bilan"></div>
+  <div class="defile"><table><thead><tr id="tetes"></tr></thead><tbody id="stats"></tbody></table></div>
+</section>
+<footer class="doux">Une grille a 1 chance sur 19 068 840 d'avoir le gros lot, quels que soient ses numéros. L'application ne joue pas à votre place : validez vos grilles à la FDJ. Jeu interdit aux mineurs. Aide : Joueurs Info Service, 09 74 75 13 13.</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let etat, choix = new Set(), chance = null, tri = ["n", 1];
+const jour = d => new Date(d + "T12:00").toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
+const nb = (x, d) => x.toLocaleString("fr-FR", {minimumFractionDigits:d, maximumFractionDigits:d});
+function el(tag, props = {}, ...enfants) { const e = Object.assign(document.createElement(tag), props); e.append(...enfants); return e; }
+function boules(b, c, r) {
+  return el("span", {className:"boules"}, ...b.map(n => el("span", {className:"b" + (r && r.bons.includes(n) ? " ok" : ""), textContent:n})),
+    el("span", {className:"b c" + (r && r.chance ? " ok" : ""), textContent:c, title:"Numéro Chance"}));
+}
+function avis(t, err) { $("avis").textContent = t; $("avis").className = err ? "err" : "doux"; }
+async function api(nom, corps) {
+  const r = await fetch("/api/" + nom, corps && {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(corps)})
+    .catch(() => { throw Error("L'application est fermée. Relancez-la."); });
+  const j = await r.json();
+  if (!r.ok) throw Error(j.erreur);
+  return j;
+}
+const essayer = f => async () => { try { await f(); } catch (e) { avis(e.message, true); } };
+
+function dessinerGrille() {
+  for (const b of $("cases").children) b.setAttribute("aria-pressed", choix.has(+b.textContent));
+  for (const b of $("chances").children) b.setAttribute("aria-pressed", chance === +b.textContent);
+  $("garder").disabled = choix.size !== 5 || !chance;
+}
+for (let n = 1; n <= 49; n++) $("cases").append(el("button", {textContent:n, onclick() {
+  if (!choix.delete(n)) { if (choix.size === 5) return avis("Déjà 5 numéros : retirez-en un d'abord.", true); choix.add(n); }
+  dessinerGrille(); }}));
+for (let n = 1; n <= 10; n++) $("chances").append(el("button", {textContent:n, onclick() { chance = chance === n ? null : n; dessinerGrille(); }}));
+
+const colonnes = [["n","Numéro"],["sorties","Sorties"],["forme","10 derniers tirages"],["ecart","Écart actuel"],["ecart_max","Écart maximal"],["note","Note"]];
+function dessinerStats() {
+  $("tetes").replaceChildren(...colonnes.map(([c, t]) => { const h = el("th", {}, el("button", {textContent:t + (tri[0] === c ? (tri[1] > 0 ? " ↑" : " ↓") : ""),
+    onclick() { tri = [c, tri[0] === c ? -tri[1] : c === "n" ? 1 : -1]; dessinerStats(); }}));
+    if (tri[0] === c) h.setAttribute("aria-sort", tri[1] > 0 ? "ascending" : "descending"); return h; }));
+  $("stats").replaceChildren(...[...etat.boules].sort((a, b) => tri[1] * (a[tri[0]] - b[tri[0]]) || a.n - b.n)
+    .map(l => el("tr", {}, ...colonnes.map(([c]) => el("td", {textContent:c === "note" ? nb(l[c], 2) : l[c]})))));
+}
+function resultat(g) {
+  const r = g.resultat;
+  if (!r) return el("span", {className:"doux", textContent:g.date >= etat.prochain ? "En attente du tirage" : "Résultat pas encore reçu"});
+  const k = r.bons.length;
+  return el("span", {className:r.gagnant ? "gagne" : "doux", textContent:`${k} bon${k > 1 ? "s" : ""} numéro${k > 1 ? "s" : ""}${r.chance ? " + Chance" : ""}${r.gagnant ? " : gagnant, montant à voir à la FDJ" : ""}`});
+}
+function dessiner(e) {
+  etat = e;
+  $("titre").textContent = "Tirage du " + jour(e.prochain);
+  $("dernier").replaceChildren(...(e.dernier ? [e.dernier.date ? `Dernier tirage connu, ${jour(e.dernier.date)} : ` : "Dernier tirage connu (sans date) : ", boules(e.dernier.boules, e.dernier.chance)] : ["Aucun tirage connu."]));
+  avis(e.message || (e.a_jour ? "Tirages à jour." : "Les tirages ne sont pas à jour."), e.erreur);
+  $("grilles").replaceChildren(...(e.grilles.length ? e.grilles.map(g => el("li", {}, el("span", {textContent:jour(g.date)}), boules(g.boules, g.chance, g.resultat), resultat(g),
+    el("button", {textContent:"Supprimer", onclick:essayer(async () => dessiner(await api("supprimer", {id:g.id})))}))) : [el("li", {className:"doux", textContent:"Aucune grille pour l'instant. Les résultats s'afficheront ici après chaque tirage."})]));
+  const b = e.bilan;
+  $("bilan").replaceChildren(...(b ? [el("p", {textContent:`Méthodes rejouées sur ${b.tirages} tirages passés, en bons numéros par grille : ${b.methodes.map(m => `${m.nom.toLowerCase()} ${nb(m.moyenne, 3)}`).join(", ")}. Le hasard donne ${nb(b.hasard, 3)}, à ${nb(b.marge, 3)} près.`}),
+    el("p", {className:"doux", textContent:`Sorties calculées sur ${e.nombre} tirages. Elles décrivent le passé et n'annoncent pas le prochain tirage.`})] : []));
+  dessinerStats();
+}
+$("vider").onclick = () => { choix.clear(); chance = null; dessinerGrille(); };
+$("garder").onclick = essayer(async () => { dessiner(await api("enregistrer", {boules:[...choix], chance})); avis("Grille enregistrée."); });
+$("maj").onclick = async () => { $("maj").disabled = true; avis("Téléchargement…"); await essayer(async () => dessiner(await api("maj", {})))(); $("maj").disabled = false; };
+$("proposer").onclick = essayer(async () => {
+  const l = await api("proposer", {methode:document.querySelector("[name=m]:checked").value, combien:$("combien").value, fixes:[...choix], chance});
+  $("propositions").replaceChildren(...l.map(g => el("li", {}, boules(g.boules, g.chance), el("span", {className:"rang"},
+    el("button", {textContent:"Modifier", onclick() { choix = new Set(g.boules); chance = g.chance; dessinerGrille(); }}),
+    el("button", {textContent:"Enregistrer", onclick:essayer(async () => { dessiner(await api("enregistrer", g)); avis("Grille enregistrée."); })})))));
+});
+dessinerGrille();
+essayer(async () => dessiner(await api("etat")))();
+</script>
+</body>
+</html>
